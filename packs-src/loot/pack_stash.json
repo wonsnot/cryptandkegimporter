@@ -1,0 +1,38 @@
+{
+  "_id": "dSYILYay3cmt3nuf",
+  "name": "Adventurer's Pack Stash",
+  "type": "loot",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/pack_stash.png",
+  "system": {
+    "lootSheetType": "Loot",
+    "hiddenWhenEmpty": false,
+    "details": {
+      "description": "<p>Stock Crypt &amp; Keg loot container (Adventurer's Pack Stash).</p>",
+      "level": {
+        "value": 0
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Adventurer's Pack Stash",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": 0,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/pack_stash.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "pack_stash",
+      "kind": "treasure"
+    }
+  }
+}

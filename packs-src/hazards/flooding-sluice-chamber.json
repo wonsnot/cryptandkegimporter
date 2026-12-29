@@ -1,0 +1,49 @@
+{
+  "_id": "M3i1zg8lAvY0NTqC",
+  "name": "Flooding Sluice Gate",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/flooding-sluice-chamber.png",
+  "system": {
+    "details": {
+      "isComplex": true,
+      "level": {
+        "value": 6
+      },
+      "disable": "<p><strong>Thievery or Athletics</strong>: Jam the gear wheel or pry open the drain lever (2 successes).</p>",
+      "description": "<p><strong>Trigger:</strong> The central pressure bar depresses, slamming iron grates shut.</p><p><strong>Effect:</strong> Murky water surges from wall culverts each round, turning the room into hazardous rushing water.</p>"
+    },
+    "traits": {
+      "value": [
+        "mechanical",
+        "trap",
+        "water"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Flooding Sluice Gate",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/flooding-sluice-chamber.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "flooding-sluice-chamber",
+      "kind": "trap"
+    }
+  }
+}

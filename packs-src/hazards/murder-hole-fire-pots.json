@@ -1,0 +1,50 @@
+{
+  "_id": "uof85kFOW52nopzF",
+  "name": "Alchemical Fire Chutes",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/murder-hole-fire-pots.png",
+  "system": {
+    "details": {
+      "isComplex": false,
+      "level": {
+        "value": 7
+      },
+      "disable": "<p><strong>Thievery or Crafting</strong>: Snip the release cords threaded along the doorway lintel.</p>",
+      "description": "<p><strong>Trigger:</strong> Intruders enter the kill zone beneath the vaulted ceiling vents.</p><p><strong>Effect:</strong> Shattering clay flasks rain liquid fire across a 15-foot area, dealing fire damage and persistent fire (Reflex save).</p>"
+    },
+    "traits": {
+      "value": [
+        "alchemical",
+        "fire",
+        "mechanical",
+        "trap"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Alchemical Fire Chutes",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/murder-hole-fire-pots.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "murder-hole-fire-pots",
+      "kind": "trap"
+    }
+  }
+}

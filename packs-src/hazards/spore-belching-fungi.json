@@ -1,0 +1,49 @@
+{
+  "_id": "DPJvBHU17vvQhjnr",
+  "name": "Hallucinogenic Spore Cluster",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/spore-belching-fungi.png",
+  "system": {
+    "details": {
+      "isComplex": false,
+      "level": {
+        "value": 5
+      },
+      "disable": "<p><strong>Nature or Survival</strong>: Smother the fruiting caps with wet cloth or carefully excise the stalks.</p>",
+      "description": "<p><strong>Trigger:</strong> A creature moves within 10 feet of the luminescent puffballs.</p><p><strong>Effect:</strong> Clouds of violet spores burst forth, inflicting Confused for 1 round and poison damage (Fortitude save).</p>"
+    },
+    "traits": {
+      "value": [
+        "environmental",
+        "fungus",
+        "poison"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Hallucinogenic Spore Cluster",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/spore-belching-fungi.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "spore-belching-fungi",
+      "kind": "trap"
+    }
+  }
+}

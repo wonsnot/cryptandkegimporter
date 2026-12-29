@@ -1,0 +1,43 @@
+{
+  "id": "crypt-and-keg-importer",
+  "title": "Crypt & Keg Importer",
+  "description": "One-stop .zip importer for Crypt & Keg dungeons and multi-floor taverns in Foundry VTT v14 (Pathfinder 2e): imports scenes, walls, secret/locked doors, lights, linked journals & map notes, PF2e compendium monsters, tavern staff/patrons, and hidden trap & loot tokens.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "authors": [
+    {
+      "name": "Crypt & Keg"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "pf2e",
+        "type": "system",
+        "compatibility": {}
+      }
+    ]
+  },
+  "packs": [
+    {
+      "name": "crypt-and-keg-loot",
+      "label": "Crypt & Keg Loot Containers",
+      "path": "packs/crypt-and-keg-loot",
+      "type": "Actor",
+      "system": "pf2e"
+    },
+    {
+      "name": "crypt-and-keg-hazards",
+      "label": "Crypt & Keg Traps & Hazards",
+      "path": "packs/crypt-and-keg-hazards",
+      "type": "Actor",
+      "system": "pf2e"
+    }
+  ]
+}

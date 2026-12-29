@@ -1,0 +1,38 @@
+{
+  "_id": "H1qlyfibW830qZKN",
+  "name": "Sarcophagus Cache",
+  "type": "loot",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/sarcophagus.png",
+  "system": {
+    "lootSheetType": "Loot",
+    "hiddenWhenEmpty": false,
+    "details": {
+      "description": "<p>Stock Crypt &amp; Keg loot container (Sarcophagus Cache).</p>",
+      "level": {
+        "value": 0
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Sarcophagus Cache",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": 0,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/sarcophagus.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "sarcophagus",
+      "kind": "treasure"
+    }
+  }
+}

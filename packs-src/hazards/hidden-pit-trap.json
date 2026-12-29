@@ -1,0 +1,48 @@
+{
+  "_id": "xZskF5AbbG0hNdX3",
+  "name": "Concealed Spiked Pit",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/hidden-pit-trap.png",
+  "system": {
+    "details": {
+      "isComplex": false,
+      "level": {
+        "value": 1
+      },
+      "disable": "<p><strong>Thievery</strong>: Wedge the hinged floor panel from the perimeter.</p>",
+      "description": "<p><strong>Trigger:</strong> A creature walks onto the counterbalanced flagstone lid.</p><p><strong>Effect:</strong> The floor drops away into a 20-foot spiked shaft (Reflex save to Grab an Edge).</p>"
+    },
+    "traits": {
+      "value": [
+        "mechanical",
+        "trap"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Concealed Spiked Pit",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/hidden-pit-trap.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "hidden-pit-trap",
+      "kind": "trap"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "_id": "G0Prt0Gbv1UUTFAa",
+  "name": "Whispering Sepulcher Haunt",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/whispering-sepulcher-haunt.png",
+  "system": {
+    "details": {
+      "isComplex": true,
+      "level": {
+        "value": 3
+      },
+      "disable": "<p><strong>Religion or Occultism</strong>: Recite funerary rites or bind the restless spirit (2 successes).</p>",
+      "description": "<p><strong>Trigger:</strong> Living creatures linger within the chamber for more than a moment.</p><p><strong>Effect:</strong> Spectral voices surge from the stonework, dealing mental damage and inflicting Frightened 2 (Will save).</p>"
+    },
+    "traits": {
+      "value": [
+        "haunt",
+        "occult"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Whispering Sepulcher Haunt",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/whispering-sepulcher-haunt.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "whispering-sepulcher-haunt",
+      "kind": "trap"
+    }
+  }
+}

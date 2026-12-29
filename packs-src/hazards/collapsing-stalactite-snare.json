@@ -1,0 +1,48 @@
+{
+  "_id": "tvmkJp0OPXsLZR4E",
+  "name": "Unstable Cavern Ceiling",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/collapsing-stalactite-snare.png",
+  "system": {
+    "details": {
+      "isComplex": false,
+      "level": {
+        "value": 3
+      },
+      "disable": "<p><strong>Crafting or Survival</strong>: Brace the load-bearing fissure or mark safe footing across the room.</p>",
+      "description": "<p><strong>Trigger:</strong> Loud combat noise or heavy footfalls disturb the cracked limestone arches.</p><p><strong>Effect:</strong> Jagged rock shards crash down in a 15-foot burst, dealing bludgeoning damage and creating difficult terrain (Reflex save).</p>"
+    },
+    "traits": {
+      "value": [
+        "environmental",
+        "hazard"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Unstable Cavern Ceiling",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/collapsing-stalactite-snare.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "collapsing-stalactite-snare",
+      "kind": "trap"
+    }
+  }
+}

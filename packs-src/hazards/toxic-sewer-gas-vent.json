@@ -1,0 +1,48 @@
+{
+  "_id": "HocGihrCfLlNv2vQ",
+  "name": "Noxious Methane Vent",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/toxic-sewer-gas-vent.png",
+  "system": {
+    "details": {
+      "isComplex": false,
+      "level": {
+        "value": 2
+      },
+      "disable": "<p><strong>Crafting or Thievery</strong>: Seal the corroded pressure valve with wedges or grease.</p>",
+      "description": "<p><strong>Trigger:</strong> An open flame enters the chamber or a rusted grate valve shifts.</p><p><strong>Effect:</strong> Pressurized sewer gas erupts in a choking cloud, dealing poison damage and Sickened 1 (Fortitude save), or ignites in fire if lit.</p>"
+    },
+    "traits": {
+      "value": [
+        "environmental",
+        "poison"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Noxious Methane Vent",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/toxic-sewer-gas-vent.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "toxic-sewer-gas-vent",
+      "kind": "trap"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "_id": "wrkkIBu2JTEqI3jh",
+  "name": "Whirling Arcane Obelisk",
+  "type": "hazard",
+  "img": "modules/crypt-and-keg-importer/assets/stock-sprites/prismatic-obelisk.png",
+  "system": {
+    "details": {
+      "isComplex": true,
+      "level": {
+        "value": 8
+      },
+      "disable": "<p><strong>Arcana or Thievery</strong>: Disrupt the three stabilizer crystals around the base (2 successes).</p>",
+      "description": "<p><strong>Trigger:</strong> A spell is cast or an intruder approaches within 15 feet of the plinth.</p><p><strong>Effect:</strong> The floating obelisk spins on initiative, firing searing force beams at two targets per round.</p>"
+    },
+    "traits": {
+      "value": [
+        "arcane",
+        "magical",
+        "trap"
+      ],
+      "rarity": "common",
+      "size": {
+        "value": "med"
+      }
+    }
+  },
+  "prototypeToken": {
+    "name": "Whirling Arcane Obelisk",
+    "displayName": 20,
+    "actorLink": false,
+    "hidden": true,
+    "disposition": -1,
+    "width": 1,
+    "height": 1,
+    "texture": {
+      "src": "modules/crypt-and-keg-importer/assets/stock-sprites/prismatic-obelisk.png",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff"
+    }
+  },
+  "items": [],
+  "flags": {
+    "crypt-and-keg": {
+      "stockId": "prismatic-obelisk",
+      "kind": "trap"
+    }
+  }
+}
