@@ -3,6 +3,15 @@ import {
   remappedSceneNotes,
   slugifyName,
 } from "./foundryHelpers.mjs";
+import {
+  applyHazardOverlay,
+  buildCurrencyItems,
+  buildSystemLootFallback,
+  buildSystemMonsterStub,
+  buildTavernNpcActorData,
+  getSystemAdapter,
+  resolveFoundrySystemId,
+} from "./systemAdapters.mjs";
 import { readZipEntries } from "./zipReader.mjs";
 
 const MODULE_ID = "crypt-and-keg-importer";
@@ -44,6 +53,7 @@ function createDefaultFoundryEnv() {
 
   return {
     worldId: game.world.id,
+    systemId: game.system?.id ?? "pf2e",
     existingFolders: Array.from(game.folders ?? []),
     packs: Array.from(game.packs ?? []),
     async ensureDirectory(target) {
@@ -123,56 +133,49 @@ async function resolveModuleStockActor(packs, collection, stockId) {
   return doc ? doc.toObject() : null;
 }
 
-async function populateLootActorItems(actorData, lootPayload, packs, warnings) {
+async function populateLootActorItems(actorData, lootPayload, packs, adapter, warnings) {
   if (!lootPayload) return;
   const items = Array.isArray(actorData.items) ? [...actorData.items] : [];
+  items.push(...buildCurrencyItems(lootPayload, adapter));
 
-  const currency = lootPayload.currency ?? {};
-  const coinMap = [
-    ["Platinum Pieces", currency.pp ?? 0, "pp"],
-    ["Gold Pieces", currency.gp ?? 0, "gp"],
-    ["Silver Pieces", currency.sp ?? 0, "sp"],
-    ["Copper Pieces", currency.cp ?? 0, "cp"],
-  ];
-  for (const [label, qty, denom] of coinMap) {
-    if (qty > 0) {
-      items.push({
-        name: label,
-        type: "treasure",
-        system: {
-          quantity: qty,
-          price: { value: { [denom]: 1 } },
-        },
-      });
-    }
-  }
-
-  const equipPack = packs.find((p) => p.collection === "pf2e.equipment-srd");
-  const equipIndex = equipPack
-    ? indexSize(equipPack.index) > 0
-      ? equipPack.index
-      : await equipPack.getIndex()
-    : null;
+  const equipPacks = (adapter.equipmentPacks ?? [])
+    .map((id) => packs.find((p) => p.collection === id))
+    .filter(Boolean);
+  const equipIndexes = await Promise.all(
+    equipPacks.map(async (pack) => ({
+      pack,
+      idx: indexSize(pack.index) > 0 ? pack.index : await pack.getIndex(),
+    })),
+  );
 
   for (const item of lootPayload.items ?? []) {
     const slug = slugifyName(item.name);
-    const match = indexFind(
-      equipIndex,
-      (e) =>
-        String(e.name || "").trim().toLowerCase() === item.name.toLowerCase() ||
-        slugifyName(e.name) === slug,
-    );
-    if (match && equipPack) {
-      const doc = await equipPack.getDocument(match._id);
-      if (doc) {
-        const obj = doc.toObject();
-        delete obj._id;
-        if (obj.system) obj.system.quantity = item.quantity ?? 1;
-        items.push(obj);
-        continue;
+    let matchedDoc = null;
+    for (const { pack, idx } of equipIndexes) {
+      const match = indexFind(
+        idx,
+        (e) =>
+          String(e.name || "").trim().toLowerCase() === item.name.toLowerCase() ||
+          slugifyName(e.name) === slug,
+      );
+      if (match) {
+        const doc = await pack.getDocument(match._id);
+        if (doc) {
+          matchedDoc = doc;
+          break;
+        }
       }
     }
-    warnings.push(`Loot item "${item.name}" not found in pf2e.equipment-srd; listed in Journal.`);
+    if (matchedDoc) {
+      const obj = matchedDoc.toObject();
+      delete obj._id;
+      if (obj.system) obj.system.quantity = item.quantity ?? 1;
+      items.push(obj);
+      continue;
+    }
+    warnings.push(
+      `Loot item "${item.name}" not found in ${adapter.foundrySystemId} equipment compendiums; listed in Journal.`,
+    );
   }
 
   actorData.items = items;
@@ -256,6 +259,17 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
   }
   if (!entries.has(manifest.journalPath)) {
     throw new Error(`Manifest references missing journal file: ${manifest.journalPath}`);
+  }
+
+  const activeSystemId = env.systemId ?? "pf2e";
+  const adapter = getSystemAdapter(activeSystemId);
+  if (manifest.systemId) {
+    const expectedSystem = resolveFoundrySystemId(manifest.systemId);
+    if (expectedSystem !== activeSystemId) {
+      warnings.push(
+        `Bundle was generated for "${manifest.systemId}" but active world system is "${activeSystemId}"; adapted actors to "${activeSystemId}".`,
+      );
+    }
   }
 
   // 1. Create non-colliding Folders and unique uploadDir
@@ -357,10 +371,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
 
   // 4. Resolve & create Actors
   const monsterActorCache = new Map();
-  const monsterTypes = [
-    "pf2e.pathfinder-monster-core",
-    "pf2e.pathfinder-bestiary",
-  ];
+  const monsterTypes = adapter.monsterPacks;
 
   async function getOrCreateMonsterActor(creature) {
     const key = slugifyName(creature.name);
@@ -373,23 +384,9 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     );
     if (!actorData) {
       warnings.push(
-        `Monster "${creature.name}" not found in PF2e compendiums; created placeholder NPC.`,
+        `Monster "${creature.name}" not found in ${activeSystemId} compendiums; created placeholder NPC.`,
       );
-      actorData = {
-        name: creature.name,
-        type: "npc",
-        img: "icons/svg/mystery-man.svg",
-        system: {
-          details: {
-            level: { value: creature.level ?? 0 },
-            blurb: `Placeholder for ${creature.name} (${(creature.traits ?? []).join(", ")})`,
-          },
-        },
-        prototypeToken: {
-          name: creature.name,
-          texture: { src: "icons/svg/mystery-man.svg", scaleX: 1, scaleY: 1 },
-        },
-      };
+      actorData = buildSystemMonsterStub(creature, adapter);
     }
 
     delete actorData._id;
@@ -405,48 +402,31 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
       ? `${MODULE_ID}.crypt-and-keg-loot`
       : `${MODULE_ID}.crypt-and-keg-hazards`;
 
-    let actorData = await resolveModuleStockActor(env.packs, packName, tok.stockId);
+    let actorData = adapter.useModuleStockPacks
+      ? await resolveModuleStockActor(env.packs, packName, tok.stockId)
+      : null;
+
     if (!actorData) {
       const defaultImg = isTreasure ? "icons/svg/chest.svg" : "icons/svg/trap.svg";
-      actorData = {
-        name: tok.name,
-        type: isTreasure ? "loot" : "hazard",
-        img: defaultImg,
-        system: isTreasure
-          ? {
-              lootSheetType: "Loot",
-              details: {
-                description: `<p>${tok.loot?.containerDescription ?? tok.name}</p>`,
-              },
-            }
-          : { details: {} },
-        prototypeToken: {
-          name: tok.name,
-          hidden: true,
-          disposition: isTreasure ? 0 : -1,
-          texture: { src: defaultImg, scaleX: 1, scaleY: 1 },
-        },
-      };
+      actorData = isTreasure
+        ? buildSystemLootFallback(tok, defaultImg, adapter)
+        : {
+            name: tok.name,
+            type: adapter.hazardActorType,
+            img: defaultImg,
+            system: { details: {} },
+            prototypeToken: {
+              name: tok.name,
+              hidden: true,
+              disposition: -1,
+              texture: { src: defaultImg, scaleX: 1, scaleY: 1 },
+            },
+          };
     }
 
     // Overlay scaled hazard stats from manifest whether from compendium or fallback
     if (!isTreasure && tok.hazard) {
-      actorData.system = actorData.system ?? {};
-      actorData.system.details = {
-        ...(actorData.system.details ?? {}),
-        isComplex: Boolean(tok.hazard.complex),
-        level: { value: tok.hazard.level ?? 0 },
-        disable: `<p><strong>${tok.hazard.disableSkill} DC ${tok.hazard.disableDc}</strong>: ${tok.hazard.disableSummary}</p>`,
-        description: `<p><strong>Stealth DC:</strong> ${tok.hazard.stealthDc}</p><p><strong>Trigger:</strong> ${tok.hazard.trigger}</p><p><strong>Effect:</strong> ${tok.hazard.effect}</p>`,
-      };
-      actorData.system.attributes = {
-        ...(actorData.system.attributes ?? {}),
-        stealth: {
-          ...(actorData.system.attributes?.stealth ?? {}),
-          value: Math.max(0, (tok.hazard.stealthDc ?? 10) - 10),
-          details: `DC ${tok.hazard.stealthDc}`,
-        },
-      };
+      applyHazardOverlay(actorData, tok, adapter);
     }
 
     delete actorData._id;
@@ -470,7 +450,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     }
 
     if (isTreasure && options.populateLoot && tok.loot) {
-      await populateLootActorItems(actorData, tok.loot, env.packs, warnings);
+      await populateLootActorItems(actorData, tok.loot, env.packs, adapter, warnings);
     }
 
     const created = await env.createActor(actorData);
@@ -573,24 +553,9 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
 
       for (const npc of manifest.tavernNpcs ?? []) {
         if (npc.sceneId !== sceneMeta.id) continue;
-        const actor = await env.createActor({
-          name: npc.name,
-          type: "npc",
-          folder: actorFolder.id,
-          img: "icons/svg/mystery-man.svg",
-          system: {
-            details: {
-              blurb: `${npc.role}${npc.ancestry ? ` (${npc.ancestry})` : ""}`,
-              publicNotes: npc.notes ?? "",
-            },
-          },
-          prototypeToken: {
-            name: npc.name,
-            actorLink: true,
-            disposition: 0,
-            texture: { src: "icons/svg/mystery-man.svg", scaleX: 1, scaleY: 1 },
-          },
-        });
+        const actor = await env.createActor(
+          buildTavernNpcActorData(npc, actorFolder.id, adapter),
+        );
         tokens.push({
           name: npc.name,
           actorId: actor.id ?? actor._id,

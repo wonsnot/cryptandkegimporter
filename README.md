@@ -1,15 +1,15 @@
 # Crypt & Keg Importer (Foundry VTT v14)
 
-One-stop `.zip` importer for **Crypt & Keg** dungeons and multi-level taverns in **Foundry VTT v14** (Pathfinder 2e).
+One-stop `.zip` importer for **Crypt & Keg** dungeons, multi-level taverns, and sci-fi cantinas in **Foundry VTT v14** (supporting **PF2e**, **SF2e**, **D&D 5e / 2024**, **PF1e**, **D&D 3.5e**, and **SF1e**).
 
 ## Features
 
 - **One-Click `.zip` Upload:** Adds **Import Crypt & Keg (.zip)** to the Scenes sidebar header.
 - **Complete Scene Assembly:** Uploads player map PNGs and custom token PNGs into `worlds/<worldId>/crypt-and-keg/<seed>/`, builds walls, secret doors (`door: 2`), locked doors (`ds: 2`), lights, and linked `NoteDocument` pins.
 - **Organized Folders:** Groups each import's Scenes, Journal Entry, and Actors into dedicated non-colliding Folders.
-- **PF2e Compendium Monsters:** Resolves encounter creatures from installed PF2e Bestiary / Monster Core compendiums without duplicating compendium entries.
-- **Hidden Traps & Loot:** Ships built-in stock `crypt-and-keg-loot` and `crypt-and-keg-hazards` compendium templates with stock sprites, placing all trap and loot tokens with `hidden: true`.
-- **Tavern Staff & Patrons:** Places named innkeepers, staff, and patrons as `npc` tokens on their respective tavern floors.
+- **Multi-System Compendium Resolution:** Resolves encounter creatures from installed system compendiums (`pf2e`, `sf2e`, `dnd5e`, `pf1`, `D35E`, `sfrpg`) without duplicating compendium entries, and adapts loot/hazard/NPC schemas to the active Foundry world.
+- **Hidden Traps & Loot:** Ships built-in stock `crypt-and-keg-loot` and `crypt-and-keg-hazards` compendium templates (with PF2e pack support and cross-system fallback) plus stock sprites, placing all trap and loot tokens with `hidden: true`.
+- **Tavern & Cantina Staff/Patrons:** Places named innkeepers/bartenders, staff, and patrons as `npc` tokens on their respective floors (preserving demeanor, social DCs, and notes).
 - **Stretch Goal — Loot Population:** Optional checkbox to populate created `loot` actors with rolled currency and matched `pf2e.equipment-srd` items.
 
 ## Installation & Building Compendiums
