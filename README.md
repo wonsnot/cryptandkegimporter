@@ -12,7 +12,24 @@ One-stop `.zip` importer for **Crypt & Keg** dungeons, multi-level taverns, and 
 - **Tavern & Cantina Staff/Patrons:** Places named innkeepers/bartenders, staff, and patrons as `npc` tokens on their respective floors (preserving demeanor, social DCs, and notes).
 - **Stretch Goal — Loot Population:** Optional checkbox to populate created `loot` actors with rolled currency and matched `pf2e.equipment-srd` items.
 
-## Installation & Building Compendiums
+## Install in Foundry VTT v14
+
+1. Open Foundry VTT v14 Setup → **Add-on Modules** → **Install Module**.
+2. Paste the **Manifest URL** into the box at the bottom and click **Install**:
+   ```text
+   https://raw.githubusercontent.com/wonsnot/cryptandkegimporter/main/module.json
+   ```
+   *(Use the `raw.githubusercontent.com` URL above — not the GitHub `/blob/main/module.json` web page link.)*
+3. Launch your world, go to **Game Settings → Manage Modules**, and enable **Crypt & Keg Importer**.
+4. Open the **Scenes** sidebar and click **Import Crypt & Keg (.zip)**.
+
+### Quick Links
+- **Module Repository:** https://github.com/wonsnot/cryptandkegimporter
+- **Manifest URL:** `https://raw.githubusercontent.com/wonsnot/cryptandkegimporter/main/module.json`
+- **Direct ZIP Download:** https://github.com/wonsnot/cryptandkegimporter/archive/refs/heads/main.zip
+- **Crypt & Keg Generator:** https://github.com/wonsnot/cryptandkeg
+
+## Building from Source (Developers)
 
 1. From the Crypt & Keg repository root, sync stock sprites and generate compendium source JSONs:
    ```bash
@@ -24,8 +41,8 @@ One-stop `.zip` importer for **Crypt & Keg** dungeons, multi-level taverns, and 
    fvtt package pack crypt-and-keg-loot --in packs-src/loot --out packs/crypt-and-keg-loot
    fvtt package pack crypt-and-keg-hazards --in packs-src/hazards --out packs/crypt-and-keg-hazards
    ```
-3. Copy or symlink `foundry-module/crypt-and-keg-importer` into your Foundry `Data/modules/` directory and enable **Crypt & Keg Importer** in your PF2e world.
+3. Copy or symlink `foundry-module/crypt-and-keg-importer` into your Foundry `Data/modules/` directory and enable **Crypt & Keg Importer** in your Foundry v14 world.
 
 ## Compatibility Specification
 
-See [docs/foundry-compatibility.md](../../docs/foundry-compatibility.md) for the full `.zip` and `crypt-and-keg-manifest.json` (`1.0`) specification.
+See [docs/foundry-compatibility.md](docs/foundry-compatibility.md) for the full `.zip` and `crypt-and-keg-manifest.json` (`1.0`) specification.
