@@ -2,7 +2,7 @@
   "id": "crypt-and-keg-importer",
   "title": "Crypt & Keg Importer",
   "description": "One-stop .zip importer for Crypt & Keg dungeons, taverns, and sci-fi cantinas in Foundry VTT v14 (PF2e, SF2e, D&D 5e, PF1e, D&D 3.5e, SF1e): imports scenes, walls, secret/locked doors, lights, linked journals & map notes, compendium monsters, tavern/cantina NPCs, and hidden trap & loot tokens.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "compatibility": {
     "minimum": "14",
     "verified": "14"

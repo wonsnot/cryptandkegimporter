@@ -382,3 +382,48 @@ export function generateItemLookupCandidates(itemName, foundrySystemId = "pf2e")
 
   return candidates;
 }
+
+const KNOWN_STOCK_SPRITE_IDS = new Set([
+  // Loot containers
+  "chest",
+  "strongbox",
+  "reliquary",
+  "sarcophagus",
+  "pack_stash",
+  "crate",
+  "barrel",
+  // Hazards / traps
+  "scything-blades",
+  "poisoned-dart-gallery",
+  "whispering-sepulcher-haunt",
+  "collapsing-stalactite-snare",
+  "toxic-sewer-gas-vent",
+  "arcane-glyph-of-warding",
+  "prismatic-obelisk",
+  "flooding-sluice-chamber",
+  "soul-siphon-brazier",
+  "hidden-pit-trap",
+  "spore-belching-fungi",
+  "murder-hole-fire-pots",
+]);
+
+/**
+ * Resolves a stock loot/hazard `stockId` to its bundled isometric PNG sprite
+ * path inside the module, falling back to Foundry's default SVG icons.
+ *
+ * @param {string} stockId
+ * @param {"trap" | "treasure"} tokenKind
+ * @param {string} [moduleId]
+ * @returns {string}
+ */
+export function resolveStockSpritePath(
+  stockId,
+  tokenKind,
+  moduleId = "crypt-and-keg-importer",
+) {
+  const clean = String(stockId || "").trim().toLowerCase();
+  if (KNOWN_STOCK_SPRITE_IDS.has(clean)) {
+    return `modules/${moduleId}/assets/stock-sprites/${clean}.png`;
+  }
+  return tokenKind === "treasure" ? "icons/svg/chest.svg" : "icons/svg/trap.svg";
+}

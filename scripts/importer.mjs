@@ -12,6 +12,7 @@ import {
   generateItemLookupCandidates,
   getSystemAdapter,
   resolveFoundrySystemId,
+  resolveStockSpritePath,
 } from "./systemAdapters.mjs";
 import { readZipEntries } from "./zipReader.mjs";
 
@@ -59,14 +60,32 @@ function createDefaultFoundryEnv() {
     packs: Array.from(game.packs ?? []),
     async ensureDirectory(target) {
       const parts = target.split("/").filter(Boolean);
-      let current = "";
-      for (const part of parts) {
-        current = current ? `${current}/${part}` : part;
-        try {
-          await FilePickerImpl.createDirectory("data", current);
-        } catch {
-          // Directory already exists
+      const startIndex = parts[0] === "worlds" && parts.length >= 2 ? 2 : 0;
+      let current = startIndex === 2 ? `worlds/${parts[1]}` : "";
+
+      for (let i = startIndex; i < parts.length; i++) {
+        const parentPath = current;
+        const nextPath = current ? `${current}/${parts[i]}` : parts[i];
+        let exists = false;
+        if (parentPath && typeof FilePickerImpl.browse === "function") {
+          try {
+            const browsing = await FilePickerImpl.browse("data", parentPath);
+            exists = Array.isArray(browsing?.dirs) && browsing.dirs.includes(nextPath);
+          } catch {
+            exists = false;
+          }
         }
+        if (!exists) {
+          try {
+            await FilePickerImpl.createDirectory("data", nextPath);
+          } catch (err) {
+            const msg = String(err?.message ?? err ?? "");
+            if (!/EEXIST|already exists/i.test(msg)) {
+              console.warn(`Crypt & Keg Importer: could not create directory "${nextPath}":`, err);
+            }
+          }
+        }
+        current = nextPath;
       }
     },
     async uploadFile(target, file) {
@@ -368,9 +387,15 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
         ? new File([bytes], filename, { type: "image/png" })
         : { name: filename, size: bytes.byteLength, bytes };
     const res = await env.uploadFile(uploadDir, fileObj);
-    const resolved = res?.path ?? `${uploadDir}/${filename}`;
-    uploadedPaths.set(zipPath, resolved);
-    return resolved;
+    if (!res || !res.path) {
+      warnings.push(
+        `Failed to upload "${filename}" to "${uploadDir}" — check Foundry FilePicker permissions or console (F12).`,
+      );
+      console.warn("Crypt & Keg Importer upload failed:", { uploadDir, filename, res });
+      return null;
+    }
+    uploadedPaths.set(zipPath, res.path);
+    return res.path;
   };
 
   for (const sceneMeta of manifest.scenes) {
@@ -475,7 +500,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
       : null;
 
     if (!actorData) {
-      const defaultImg = isTreasure ? "icons/svg/chest.svg" : "icons/svg/trap.svg";
+      const defaultImg = resolveStockSpritePath(tok.stockId, tok.tokenKind, MODULE_ID);
       actorData = isTreasure
         ? buildSystemLootFallback(tok, defaultImg, adapter)
         : {
@@ -567,7 +592,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
           customSrc ??
           created.prototypeToken?.texture?.src ??
           created.img ??
-          (hTok.tokenKind === "treasure" ? "icons/svg/chest.svg" : "icons/svg/trap.svg");
+          resolveStockSpritePath(hTok.stockId, hTok.tokenKind, MODULE_ID);
         tokens.push({
           name: hTok.name,
           actorId: created.id ?? created._id,
@@ -654,6 +679,32 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
 
     scenePayload.tokens = tokens;
     const createdScene = await env.createScene(scenePayload);
+
+    // Foundry VTT v14 stores scene background images on embedded Level documents
+    if (uploadedMap && createdScene?.levels) {
+      const levels = createdScene.levels;
+      const targetLevel =
+        (typeof levels.get === "function" && createdScene.initialLevel
+          ? levels.get(createdScene.initialLevel)
+          : null) ??
+        levels.contents?.[0] ??
+        Array.from(typeof levels.values === "function" ? levels.values() : levels)[0];
+      if (
+        targetLevel &&
+        targetLevel.background?.src !== uploadedMap &&
+        typeof targetLevel.update === "function"
+      ) {
+        await targetLevel.update({ "background.src": uploadedMap });
+      }
+      if (typeof createdScene.createThumbnail === "function") {
+        try {
+          await createdScene.createThumbnail();
+        } catch {
+          // Non-fatal thumbnail generation error
+        }
+      }
+    }
+
     createdScenes.push(createdScene);
   }
 
