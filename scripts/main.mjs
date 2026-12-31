@@ -1,14 +1,35 @@
 import { importCryptAndKegZip } from "./importer.mjs";
 
+function escapeHtmlAttr(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 async function openImportDialog() {
   const DialogV2 = foundry.applications.api.DialogV2;
+
+  const existingFolderNames = Array.from(
+    new Set(
+      Array.from(game.folders ?? [])
+        .filter((f) => ["Scene", "JournalEntry", "Actor"].includes(f.type))
+        .map((f) => String(f.name || "").trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const datalistOptions = existingFolderNames
+    .map((name) => `<option value="${escapeHtmlAttr(name)}"></option>`)
+    .join("");
 
   const content = `
     <div style="display:flex;flex-direction:column;gap:10px;">
       <p style="margin:0;font-size:13px;">
         Select a <strong>Crypt &amp; Keg</strong> <code>.zip</code> bundle (dungeon or multi-floor tavern)
         to import scenes, walls, secret/locked doors, lights, linked journal &amp; map notes,
-        PF2e compendium monsters, and hidden trap/loot tokens.
+        compendium monsters, and hidden trap/loot tokens.
       </p>
       <label>
         <strong>1. Crypt &amp; Keg Export (.zip)</strong><br/>
@@ -16,7 +37,12 @@ async function openImportDialog() {
       </label>
       <label>
         <strong>2. Folder Name (optional)</strong><br/>
-        <input type="text" name="folderName" placeholder="Auto: Title (Seed)" style="width:100%;" />
+        <input type="text" name="folderName" list="ck-existing-folders" placeholder="Auto: Title (Seed) — or pick/type existing folder" style="width:100%;" />
+        <datalist id="ck-existing-folders">${datalistOptions}</datalist>
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" name="noFolder" />
+        <span>No folder (import directly to top level)</span>
       </label>
       <label style="display:flex;align-items:center;gap:6px;">
         <input type="checkbox" name="hideMonsters" checked />
@@ -32,6 +58,17 @@ async function openImportDialog() {
   await DialogV2.prompt({
     window: { title: "Import Crypt & Keg (.zip)" },
     content,
+    render: (_event, dialog) => {
+      const folderInput = dialog.element.querySelector('input[name="folderName"]');
+      const noFolderCheckbox = dialog.element.querySelector('input[name="noFolder"]');
+      if (folderInput && noFolderCheckbox) {
+        const syncState = () => {
+          folderInput.disabled = noFolderCheckbox.checked;
+        };
+        noFolderCheckbox.addEventListener("change", syncState);
+        syncState();
+      }
+    },
     ok: {
       label: "Import Bundle",
       callback: async (_event, _button, dialog) => {
@@ -41,6 +78,9 @@ async function openImportDialog() {
           return ui.notifications.warn("Please select a Crypt & Keg .zip file.");
         }
 
+        const noFolder = Boolean(
+          dialog.element.querySelector('input[name="noFolder"]')?.checked,
+        );
         const folderName = String(
           dialog.element.querySelector('input[name="folderName"]')?.value || "",
         ).trim();
@@ -54,7 +94,8 @@ async function openImportDialog() {
         ui.notifications.info("Importing Crypt & Keg bundle...");
         try {
           const result = await importCryptAndKegZip(file, {
-            folderName: folderName || undefined,
+            noFolder,
+            folderName: noFolder ? undefined : (folderName || undefined),
             hideMonsters,
             populateLoot,
           });

@@ -315,7 +315,7 @@ function buildLegacyManifest(entries) {
 /**
  * Imports a Crypt & Keg `.zip` archive into Foundry VTT v14.
  * @param {Uint8Array | File} zipInput
- * @param {{ folderName?: string; hideMonsters?: boolean; populateLoot?: boolean }} [options]
+ * @param {{ folderName?: string; noFolder?: boolean; hideMonsters?: boolean; populateLoot?: boolean }} [options]
  * @param {ReturnType<typeof createDefaultFoundryEnv>} [env]
  */
 export async function importCryptAndKegZip(zipInput, options = {}, env = createDefaultFoundryEnv()) {
@@ -352,20 +352,25 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     }
   }
 
-  // 1. Create non-colliding Folders and unique uploadDir
-  const baseFolderName =
-    String(options.folderName || "").trim() || `${manifest.title} (${manifest.seed})`;
+  // 1. Resolve Folders (no folder, reuse/create explicit folder, or unique auto folder) & uploadDir
+  const explicitFolderName = String(options.folderName || "").trim();
+  const useNoFolder = Boolean(options.noFolder);
+  const baseFolderName = explicitFolderName || `${manifest.title} (${manifest.seed})`;
+  const existingFolders = env.existingFolders ?? [];
   const existingNamesFor = (type) =>
-    (env.existingFolders ?? [])
-      .filter((f) => f.type === type)
-      .map((f) => f.name);
+    existingFolders.filter((f) => f.type === type).map((f) => f.name);
 
-  const uniqueSceneFolderName = findUniqueFolderName(baseFolderName, existingNamesFor("Scene"));
-  const suffixMatch = uniqueSceneFolderName.match(/ \((\d+)\)$/);
   const seedPrefix = sanitizePrefix(manifest.seed);
-  const uploadDir = suffixMatch
-    ? `worlds/${env.worldId}/crypt-and-keg/${seedPrefix}-${suffixMatch[1]}`
-    : `worlds/${env.worldId}/crypt-and-keg/${seedPrefix}`;
+  let uniqueSceneFolderName = null;
+  let uploadDir = `worlds/${env.worldId}/crypt-and-keg/${seedPrefix}`;
+
+  if (!useNoFolder && !explicitFolderName) {
+    uniqueSceneFolderName = findUniqueFolderName(baseFolderName, existingNamesFor("Scene"));
+    const suffixMatch = uniqueSceneFolderName.match(/ \((\d+)\)$/);
+    uploadDir = suffixMatch
+      ? `worlds/${env.worldId}/crypt-and-keg/${seedPrefix}-${suffixMatch[1]}`
+      : `worlds/${env.worldId}/crypt-and-keg/${seedPrefix}`;
+  }
 
   if (typeof env.ensureDirectory === "function") {
     await env.ensureDirectory(uploadDir);
@@ -405,18 +410,30 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     await uploadPng(custom.zipPath);
   }
 
-  const sceneFolder = await env.createFolder({
-    name: uniqueSceneFolderName,
-    type: "Scene",
-  });
-  const journalFolder = await env.createFolder({
-    name: findUniqueFolderName(baseFolderName, existingNamesFor("JournalEntry")),
-    type: "JournalEntry",
-  });
-  const actorFolder = await env.createFolder({
-    name: findUniqueFolderName(baseFolderName, existingNamesFor("Actor")),
-    type: "Actor",
-  });
+  const resolveOrCreateFolder = async (type) => {
+    if (useNoFolder) return null;
+    if (explicitFolderName) {
+      const targetLower = explicitFolderName.toLowerCase();
+      const found = existingFolders.find(
+        (f) =>
+          f.type === type &&
+          String(f.name || "").trim().toLowerCase() === targetLower,
+      );
+      if (found) {
+        return { ...found, id: found.id ?? found._id };
+      }
+      return await env.createFolder({ name: explicitFolderName, type });
+    }
+    const name =
+      type === "Scene"
+        ? uniqueSceneFolderName
+        : findUniqueFolderName(baseFolderName, existingNamesFor(type));
+    return await env.createFolder({ name, type });
+  };
+
+  const sceneFolder = await resolveOrCreateFolder("Scene");
+  const journalFolder = await resolveOrCreateFolder("JournalEntry");
+  const actorFolder = await resolveOrCreateFolder("Actor");
 
   // 3. Import JournalEntry & map page IDs via metadata/name (not just array index)
   const journalRaw = decodeJson(entries.get(manifest.journalPath), manifest.journalPath);
@@ -433,7 +450,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
       delete p._id;
     }
   }
-  journalPayload.folder = journalFolder.id;
+  journalPayload.folder = journalFolder?.id ?? null;
 
   const createdJournal = await env.createJournal(journalPayload);
   const pageIdMap = new Map();
@@ -483,7 +500,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     }
 
     delete actorData._id;
-    actorData.folder = actorFolder.id;
+    actorData.folder = actorFolder?.id ?? null;
     const created = await env.createActor(actorData);
     monsterActorCache.set(key, created);
     return created;
@@ -524,7 +541,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
 
     delete actorData._id;
     actorData.name = tok.name;
-    actorData.folder = actorFolder.id;
+    actorData.folder = actorFolder?.id ?? null;
 
     let customSrc = null;
     if (tok.customAssetPath) {
@@ -562,7 +579,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     );
     const scenePayload = structuredClone(sceneRaw);
     delete scenePayload._id;
-    scenePayload.folder = sceneFolder.id;
+    scenePayload.folder = sceneFolder?.id ?? null;
 
     const uploadedMap = uploadedPaths.get(sceneMeta.playerImagePath);
     if (uploadedMap) {
@@ -648,7 +665,7 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
       for (const npc of manifest.tavernNpcs ?? []) {
         if (npc.sceneId !== sceneMeta.id) continue;
         const actor = await env.createActor(
-          buildTavernNpcActorData(npc, actorFolder.id, adapter),
+          buildTavernNpcActorData(npc, actorFolder?.id ?? null, adapter),
         );
         tokens.push({
           name: npc.name,
