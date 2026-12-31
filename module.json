@@ -15,6 +15,9 @@
   "esmodules": [
     "scripts/main.mjs"
   ],
+  "url": "https://github.com/wonsnot/cryptandkegimporter",
+  "manifest": "https://raw.githubusercontent.com/wonsnot/cryptandkegimporter/main/module.json",
+  "download": "https://github.com/wonsnot/cryptandkegimporter/archive/refs/heads/main.zip",
   "packs": [
     {
       "name": "crypt-and-keg-loot",
