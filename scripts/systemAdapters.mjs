@@ -267,3 +267,118 @@ export function buildTavernNpcActorData(npc, folderId, adapter) {
     },
   };
 }
+
+const PF2E_ITEM_ALIASES = {
+  "goggles of night": "Obsidian Goggles",
+  "everburning torch": "Everlight Crystal",
+  "bag of holding (type i)": "Spacious Pouch (Type I)",
+  "shadow-weave mantle (apex)": "Cloak of the Bat",
+  "staff of power (greater)": "Staff of Power",
+};
+
+function toOrdinal(num) {
+  const n = Number(num);
+  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+/**
+ * Generates an ordered list of compendium lookup candidates for a generated
+ * loot item name, normalizing PF2e/SF2e Remaster naming differences (tiered
+ * consumables, runes, renamed items, and generic scroll/wand templates).
+ *
+ * @param {string} itemName
+ * @param {string} [foundrySystemId]
+ * @returns {Array<{ name: string; renameToOriginal?: boolean }>}
+ */
+export function generateItemLookupCandidates(itemName, foundrySystemId = "pf2e") {
+  const raw = String(itemName || "").trim();
+  if (!raw) return [];
+
+  const candidates = [];
+  const seen = new Set();
+  const add = (name, renameToOriginal = false) => {
+    const clean = String(name || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(renameToOriginal ? { name: clean, renameToOriginal: true } : { name: clean });
+  };
+
+  // 1. Exact name
+  add(raw);
+
+  // 2. PF2e/Remaster aliases
+  const lower = raw.toLowerCase();
+  if (foundrySystemId === "pf2e" || foundrySystemId === "sf2e") {
+    if (PF2E_ITEM_ALIASES[lower]) {
+      add(PF2E_ITEM_ALIASES[lower]);
+    }
+  }
+
+  // 3. Strip trailing " (Apex)"
+  const apexStripped = raw.replace(/\s*\(apex\)\s*$/i, "");
+  if (apexStripped !== raw) {
+    add(apexStripped);
+  }
+
+  // 4. Potency rune: "+1 Armor Potency Rune" -> "Armor Potency (+1)"
+  const potencyMatch = raw.match(/^\+(\d+)\s+(.+?)\s+rune$/i);
+  if (potencyMatch) {
+    add(`${potencyMatch[2]} (+${potencyMatch[1]})`);
+  }
+
+  // 5. Tiered rune: "Greater Striking Rune" -> "Striking (Greater)" and "Greater Striking"
+  const tieredRuneMatch = raw.match(/^(minor|lesser|moderate|greater|major|true)\s+(.+?)\s+rune$/i);
+  if (tieredRuneMatch) {
+    add(`${tieredRuneMatch[2]} (${tieredRuneMatch[1]})`);
+    add(`${tieredRuneMatch[1]} ${tieredRuneMatch[2]}`);
+  }
+
+  // 6. Plain rune: "Striking Rune" -> "Striking"
+  const plainRuneMatch = raw.match(/^(.+?)\s+rune$/i);
+  if (plainRuneMatch) {
+    add(plainRuneMatch[1]);
+  }
+
+  // 7. Tiered item: "Moderate Healing Potion" -> "Healing Potion (Moderate)"
+  const tieredItemMatch = raw.match(/^(minor|lesser|moderate|greater|major|true)\s+(.+)$/i);
+  if (tieredItemMatch) {
+    add(`${tieredItemMatch[2]} (${tieredItemMatch[1]})`);
+  }
+
+  // 8. Strip trailing parenthetical qualifier fallback
+  const parenStripped = raw.replace(/\s*\([^)]+\)\s*$/, "");
+  if (parenStripped !== raw) {
+    add(parenStripped);
+  }
+
+  // 9. Generic PF2e/SF2e Scroll & Wand templates (renamed back to original on import)
+  if (foundrySystemId === "pf2e" || foundrySystemId === "sf2e") {
+    const scrollMatch = raw.match(/^scroll\s+of\s+.+?\(rank\s+(\d+)\)$/i);
+    if (scrollMatch) {
+      const ord = toOrdinal(scrollMatch[1]);
+      add(`Scroll of ${ord}-rank Spell`, true);
+      add(`Scroll of ${ord}-Level Spell`, true);
+    }
+
+    const wandMatch = raw.match(/^wand\s+of\s+.+?\(rank\s+(\d+)\)$/i);
+    if (wandMatch) {
+      const ord = toOrdinal(wandMatch[1]);
+      add(`Magic Wand (${ord}-rank Spell)`, true);
+      add(`Magic Wand (${ord}-Level Spell)`, true);
+    }
+  }
+
+  return candidates;
+}

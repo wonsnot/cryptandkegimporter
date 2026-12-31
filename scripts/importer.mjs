@@ -9,6 +9,7 @@ import {
   buildSystemLootFallback,
   buildSystemMonsterStub,
   buildTavernNpcActorData,
+  generateItemLookupCandidates,
   getSystemAdapter,
   resolveFoundrySystemId,
 } from "./systemAdapters.mjs";
@@ -133,46 +134,106 @@ async function resolveModuleStockActor(packs, collection, stockId) {
   return doc ? doc.toObject() : null;
 }
 
-async function populateLootActorItems(actorData, lootPayload, packs, adapter, warnings) {
-  if (!lootPayload) return;
-  const items = Array.isArray(actorData.items) ? [...actorData.items] : [];
-  items.push(...buildCurrencyItems(lootPayload, adapter));
+const EXCLUDED_ITEM_PACK_SUFFIXES = [
+  "spells-srd",
+  "feats-srd",
+  "actionspf2e",
+  "spell-effects",
+  "equipment-effects",
+  "feat-effects",
+  "classfeatures",
+  "ancestryfeatures",
+  "heritages",
+  "backgrounds",
+  "classes",
+  "ancestries",
+  "deities",
+  "conditionsitems",
+];
 
-  const equipPacks = (adapter.equipmentPacks ?? [])
-    .map((id) => packs.find((p) => p.collection === id))
-    .filter(Boolean);
-  const equipIndexes = await Promise.all(
-    equipPacks.map(async (pack) => ({
+function isCandidateEquipmentPack(pack) {
+  if (!pack || pack.documentName !== "Item") return false;
+  const col = String(pack.collection || "").toLowerCase();
+  return !EXCLUDED_ITEM_PACK_SUFFIXES.some((suffix) => col.endsWith(suffix));
+}
+
+async function buildEquipmentSlugIndex(packs, adapter) {
+  const orderedPacks = [];
+  const seenCols = new Set();
+
+  for (const id of adapter.equipmentPacks ?? []) {
+    const pack = packs.find((p) => p.collection === id);
+    if (pack && !seenCols.has(pack.collection)) {
+      seenCols.add(pack.collection);
+      orderedPacks.push(pack);
+    }
+  }
+  for (const pack of packs) {
+    if (isCandidateEquipmentPack(pack) && !seenCols.has(pack.collection)) {
+      seenCols.add(pack.collection);
+      orderedPacks.push(pack);
+    }
+  }
+
+  const slugMap = new Map();
+  const indexedPacks = await Promise.all(
+    orderedPacks.map(async (pack) => ({
       pack,
       idx: indexSize(pack.index) > 0 ? pack.index : await pack.getIndex(),
     })),
   );
 
+  for (const { pack, idx } of indexedPacks) {
+    const values = idx?.values ? idx.values() : idx ?? [];
+    for (const entry of values) {
+      const slug = slugifyName(entry?.name);
+      if (slug && !slugMap.has(slug)) {
+        slugMap.set(slug, { pack, entry });
+      }
+    }
+  }
+
+  return slugMap;
+}
+
+async function populateLootActorItems(actorData, lootPayload, equipSlugMap, adapter, warnings) {
+  if (!lootPayload) return;
+  const items = Array.isArray(actorData.items) ? [...actorData.items] : [];
+  items.push(...buildCurrencyItems(lootPayload, adapter));
+
   for (const item of lootPayload.items ?? []) {
-    const slug = slugifyName(item.name);
+    const candidates = generateItemLookupCandidates(item.name, adapter.foundrySystemId);
     let matchedDoc = null;
-    for (const { pack, idx } of equipIndexes) {
-      const match = indexFind(
-        idx,
-        (e) =>
-          String(e.name || "").trim().toLowerCase() === item.name.toLowerCase() ||
-          slugifyName(e.name) === slug,
-      );
-      if (match) {
-        const doc = await pack.getDocument(match._id);
+    let renameToOriginal = false;
+
+    for (const candidate of candidates) {
+      const hit = equipSlugMap.get(slugifyName(candidate.name));
+      if (hit) {
+        const doc = await hit.pack.getDocument(hit.entry._id);
         if (doc) {
           matchedDoc = doc;
+          renameToOriginal = Boolean(candidate.renameToOriginal);
           break;
         }
       }
     }
+
     if (matchedDoc) {
       const obj = matchedDoc.toObject();
       delete obj._id;
-      if (obj.system) obj.system.quantity = item.quantity ?? 1;
+      obj.system = obj.system ?? {};
+      obj.system.quantity = item.quantity ?? 1;
+      if (renameToOriginal) {
+        obj.name = item.name;
+        const summarySuffix = item.summary ? ` — ${item.summary}` : "";
+        const prefix = `<p><em>${item.name}</em>${summarySuffix}</p>`;
+        obj.system.description = obj.system.description ?? {};
+        obj.system.description.value = `${prefix}${obj.system.description.value ?? ""}`;
+      }
       items.push(obj);
       continue;
     }
+
     warnings.push(
       `Loot item "${item.name}" not found in ${adapter.foundrySystemId} equipment compendiums; listed in Journal.`,
     );
@@ -372,6 +433,13 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
   // 4. Resolve & create Actors
   const monsterActorCache = new Map();
   const monsterTypes = adapter.monsterPacks;
+  let equipSlugMapPromise = null;
+  const getEquipSlugMap = () => {
+    if (!equipSlugMapPromise) {
+      equipSlugMapPromise = buildEquipmentSlugIndex(env.packs, adapter);
+    }
+    return equipSlugMapPromise;
+  };
 
   async function getOrCreateMonsterActor(creature) {
     const key = slugifyName(creature.name);
@@ -450,7 +518,8 @@ export async function importCryptAndKegZip(zipInput, options = {}, env = createD
     }
 
     if (isTreasure && options.populateLoot && tok.loot) {
-      await populateLootActorItems(actorData, tok.loot, env.packs, adapter, warnings);
+      const equipSlugMap = await getEquipSlugMap();
+      await populateLootActorItems(actorData, tok.loot, equipSlugMap, adapter, warnings);
     }
 
     const created = await env.createActor(actorData);
